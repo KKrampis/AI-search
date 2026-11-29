@@ -2,7 +2,7 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "./Icon.svelte";
   import { api, errorText } from "../lib/api";
-  import { app, applyTheme, reloadLibrary, saveSettings, toast } from "../lib/state.svelte";
+  import { app, applyTextScale, applyTheme, applyUiScale, reloadLibrary, saveSettings, toast } from "../lib/state.svelte";
   import { setGoogleVisible } from "../lib/google.svelte";
   import type { Settings, SyncReport } from "../lib/types";
 
@@ -48,6 +48,8 @@
     s.google.timeoutSecs = Math.max(15, Math.min(900, Number(s.google.timeoutSecs) || 120));
     s.google.stableMs = Math.max(800, Math.min(20000, Number(s.google.stableMs) || 3000));
     s.jsonbin.chunkKb = Math.max(10, Math.min(10000, Number(s.jsonbin.chunkKb) || 90));
+    s.textScale = Math.min(1.6, Math.max(0.8, Number(s.textScale) || 1));
+    s.uiScale = Math.min(1.6, Math.max(0.7, Number(s.uiScale) || 1));
     return s;
   }
 
@@ -69,7 +71,7 @@
   function close() {
     app.showSettings = false;
     app.settingsAdvanced = false;
-    applyTheme(); // drop an unsaved theme preview
+    applyTheme(); // drop an unsaved theme / text size / zoom preview
   }
 
   function previewTheme(id: Settings["theme"]) {
@@ -196,6 +198,24 @@
             {/each}
           </div>
           <small>“Match system” uses Light or Lagoon Dark, following your OS setting.</small>
+        </div>
+        <div class="field">
+          <span>Text size <b class="pct">{Math.round((draft.textScale || 1) * 100)}%</b></span>
+          <div class="row">
+            <span class="a-small">A</span>
+            <input class="range grow" type="range" min="0.8" max="1.6" step="0.05" bind:value={draft.textScale} oninput={() => applyTextScale(Number(draft.textScale))} />
+            <span class="a-large">A</span>
+            <button class="btn sm ghost" onclick={() => { draft.textScale = 1; applyTextScale(1); }}>Reset</button>
+          </div>
+          <div class="sample prose">Answers, your questions and the input box use this size. <b>Bold</b>, <code>code</code> and lists scale too.</div>
+        </div>
+        <div class="field">
+          <span>Interface zoom <b class="pct">{Math.round((draft.uiScale || 1) * 100)}%</b></span>
+          <div class="row">
+            <input class="range grow" type="range" min="0.7" max="1.6" step="0.1" bind:value={draft.uiScale} onchange={() => applyUiScale(Number(draft.uiScale))} />
+            <button class="btn sm ghost" onclick={() => { draft.uiScale = 1; void applyUiScale(1); }}>Reset</button>
+          </div>
+          <small>Scales the whole window, like browser zoom. Shortcuts: ⌘/Ctrl + and ⌘/Ctrl − (⌘/Ctrl 0 to reset).</small>
         </div>
         {#if app.loadErrors.length}
           <div class="warnbox">
@@ -372,6 +392,11 @@
   .adv summary { cursor: pointer; font-weight: 600; color: var(--text-2); margin-bottom: 12px; }
   .warnbox { padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(168, 107, 0, 0.1); font-size: 13px; }
   .warnbox ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+  .pct { font-weight: 600; color: var(--accent); margin-left: 6px; }
+  .range { accent-color: var(--accent); }
+  .a-small { font-size: 12px; color: var(--text-3); }
+  .a-large { font-size: 19px; color: var(--text-3); }
+  .sample { margin-top: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elev); }
   .themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
   .theme { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev); text-align: left; }
   .theme:hover { border-color: var(--border-strong); }

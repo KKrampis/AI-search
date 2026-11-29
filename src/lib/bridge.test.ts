@@ -141,6 +141,44 @@ describe("google bridge", () => {
     expect(load().bridge._test.basicPage()).toBe(false);
   });
 
+  it("reads answers wrapped in display:contents even where checkVisibility() says false", () => {
+    // WebKit's checkVisibility() returns false for elements without their own box.
+    const html = PAGE.replace('<div data-subtree="aimc">', '<div data-subtree="aimc"><div style="display:contents">').replace("<button", "</div><button");
+    const { w, bridge } = load(html);
+    w.Element.prototype.checkVisibility = function () {
+      return w.getComputedStyle(this).display !== "contents";
+    };
+    const r = bridge._test.extractNew(job());
+    expect(r.markdown).toContain("Tauri is a toolkit for building **small, fast** desktop apps");
+    expect(r.fallback).toBe(false);
+  });
+
+  it("falls back to a lenient reader when strict reading finds nothing", () => {
+    const html = `<html><body><div role="main"><div data-subtree="aimc"><div aria-hidden="true">
+      <p>${"Answer text that Google marked aria-hidden for some reason. ".repeat(5)}</p><ul><li>Point one</li></ul></div></div></div></body></html>`;
+    const { bridge } = load(html);
+    const r = bridge._test.extractNew(job({ prompt: "q" }));
+    expect(r.markdown).toContain("Answer text that Google marked aria-hidden");
+    expect(r.markdown).toContain("- Point one");
+    expect(r.diag.method).toBe("lenient");
+  });
+
+  it("sends heartbeats with diagnostics, and explains a timeout", async () => {
+    const empty = `<html><head><title>AI Mode</title></head><body><div role="main"><div data-subtree="aimc"></div></div></body></html>`;
+    const j = job({ jobId: "jt", timeoutSecs: 30, stableMs: 800 });
+    const payload = Buffer.from(JSON.stringify(j)).toString("base64url");
+    const { bridge, reports } = load(empty, `https://www.google.com/search?udm=50&q=x#__ais=${payload}`);
+    await new Promise((r) => setTimeout(r, 300));
+    const status = reports.find((r) => r.kind === "status");
+    expect(status.jobId).toBe("jt");
+    expect(status.diag).toMatchObject({ selectorMatches: 1, title: "AI Mode", basic: false });
+    bridge._test.timeoutError({ ...j, startedAt: Date.now() - 120_000 }, null, null);
+    const err = reports.find((r) => r.kind === "error");
+    expect(err.code).toBe("timeout");
+    expect(err.message).toMatch(/Found 1 answer container\(s\) on the page but couldn't read text/);
+    expect(err.diag.url).toContain("google.com/search");
+  }, 10_000);
+
   it("detects CAPTCHA and consent pages", () => {
     expect(load("<html><body><form id='captcha-form'></form></body></html>", "https://www.google.com/sorry/index").bridge._test.blockedReason()).toBe("captcha");
     expect(load("<html><body></body></html>", "https://consent.google.com/ml").bridge._test.blockedReason()).toBe("consent");

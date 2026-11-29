@@ -163,6 +163,34 @@ export function applyTheme() {
   const t = app.settings?.theme ?? "system";
   document.documentElement.dataset.theme = t === "system" ? "" : t;
   document.documentElement.style.colorScheme = t === "light" ? "light" : t === "system" ? "" : "dark";
+  applyTextScale(app.settings?.textScale ?? 1);
+  void applyUiScale(app.settings?.uiScale ?? 1);
+}
+
+export const clampScale = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v || 1)) * 100) / 100;
+
+export function applyTextScale(v: number) {
+  document.documentElement.style.setProperty("--text-scale", String(clampScale(v, 0.8, 1.6)));
+}
+
+/** Browser-style zoom of the whole window (keeps layout intact, unlike CSS zoom). */
+export async function applyUiScale(v: number) {
+  try {
+    const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+    await getCurrentWebview().setZoom(clampScale(v, 0.7, 1.6));
+  } catch (e) {
+    console.warn("zoom unavailable", e);
+  }
+}
+
+/** ⌘/Ctrl + / − / 0: change and save the interface zoom. */
+export async function stepUiScale(dir: 1 | -1 | 0) {
+  if (!app.settings) return;
+  const cur = app.settings.uiScale || 1;
+  const next = dir === 0 ? 1 : clampScale(cur + dir * 0.1, 0.7, 1.6);
+  if (next === cur) return;
+  await saveSettings({ ...($state.snapshot(app.settings) as Settings), uiScale: next });
+  toast(`Zoom ${Math.round(next * 100)}%`, "info", undefined, 1200);
 }
 
 export async function saveSettings(next: Settings) {

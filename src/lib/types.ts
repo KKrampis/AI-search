@@ -84,6 +84,10 @@ export interface Settings {
   libraryPath: string;
   writeMarkdown: boolean;
   theme: Theme;
+  /** Answers, questions and input text (1 = default). */
+  textScale: number;
+  /** Whole-interface zoom (1 = 100 %). */
+  uiScale: number;
   autoSync: boolean;
   google: GoogleSettings;
   github: GithubSettings;
@@ -113,10 +117,24 @@ export interface SyncOutcome {
   error?: string;
 }
 
+export interface BridgeDiag {
+  url?: string;
+  title?: string;
+  pageChars?: number;
+  selectorMatches?: number;
+  method?: string;
+  answerChars?: number;
+  basic?: boolean;
+  blocked?: string | null;
+  error?: string;
+}
+
 /** Events sent by the bridge script in the Google window. */
 export interface GoogleReport {
   jobId: string | null;
-  kind: "ready" | "submitted" | "partial" | "done" | "error" | "needs_user" | "debug";
+  kind: "ready" | "submitted" | "status" | "partial" | "done" | "error" | "needs_user" | "debug";
+  /** What the bridge sees on the page (status reports and timeouts). */
+  diag?: BridgeDiag;
   url?: string;
   markdown?: string;
   sources?: Source[];

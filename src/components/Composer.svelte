@@ -96,9 +96,9 @@
   .composer:focus-within { border-color: var(--accent); box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft); }
   textarea {
     width: 100%; border: none; outline: none; resize: none; background: transparent;
-    font-size: 15px; line-height: 1.5; max-height: 240px; padding: 2px 0; display: block;
+    font-size: calc(15px * var(--text-scale, 1)); line-height: 1.5; max-height: 240px; padding: 2px 0; display: block;
   }
-  .hero textarea { font-size: 16px; min-height: 72px; max-height: 320px; }
+  .hero textarea { font-size: calc(16px * var(--text-scale, 1)); min-height: 72px; max-height: 320px; }
   textarea::placeholder { color: var(--text-3); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
   .left, .right { display: flex; align-items: center; gap: 8px; min-width: 0; }

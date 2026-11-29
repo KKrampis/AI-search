@@ -12,7 +12,7 @@
   import SettingsModal from "./components/SettingsModal.svelte";
   import Sidebar from "./components/Sidebar.svelte";
   import Toasts from "./components/Toasts.svelte";
-  import { app, go, init, newSearch } from "./lib/state.svelte";
+  import { app, go, init, newSearch, stepUiScale } from "./lib/state.svelte";
   import { initGoogle } from "./lib/google.svelte";
 
   onMount(() => {
@@ -41,6 +41,15 @@
     } else if (k === "n" && !e.shiftKey) {
       e.preventDefault();
       newSearch(app.route.name === "project" ? app.route.id : null);
+    } else if (k === "=" || k === "+") {
+      e.preventDefault();
+      void stepUiScale(1);
+    } else if (k === "-") {
+      e.preventDefault();
+      void stepUiScale(-1);
+    } else if (k === "0") {
+      e.preventDefault();
+      void stepUiScale(0);
     } else if (k === ",") {
       e.preventDefault();
       app.settingsTab = "general";

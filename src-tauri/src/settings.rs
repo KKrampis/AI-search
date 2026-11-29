@@ -99,6 +99,10 @@ pub struct Settings {
     pub write_markdown: bool,
     /// "system" | "light" | "dark"
     pub theme: String,
+    /// Size of answers, questions and the input box (1.0 = default).
+    pub text_scale: f32,
+    /// Zoom of the whole interface (1.0 = 100 %).
+    pub ui_scale: f32,
     /// Sync automatically (on start and shortly after changes).
     pub auto_sync: bool,
     pub google: GoogleSettings,
@@ -112,6 +116,8 @@ impl Default for Settings {
             library_path: String::new(),
             write_markdown: true,
             theme: "system".into(),
+            text_scale: 1.0,
+            ui_scale: 1.0,
             auto_sync: false,
             google: GoogleSettings::default(),
             github: GithubSettings::default(),
@@ -163,5 +169,7 @@ mod tests {
         assert_eq!(s.github.branch, "main");
         assert_eq!(s.google.timeout_secs, 120);
         assert!(s.write_markdown);
+        assert_eq!(s.text_scale, 1.0);
+        assert_eq!(s.ui_scale, 1.0);
     }
 }

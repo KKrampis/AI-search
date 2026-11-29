@@ -4,7 +4,7 @@
 
 import { api, errorText, onGoogleReport } from "./api";
 import { addConversation, app, go, persistConversation, toast } from "./state.svelte";
-import type { Conversation, GoogleReport, Message } from "./types";
+import type { BridgeDiag, Conversation, GoogleReport, Message } from "./types";
 import { makeTitle, truncate, uid } from "./util";
 
 interface Job {
@@ -18,6 +18,30 @@ interface Job {
   gotContent: boolean;
   autoShown: boolean;
   fellBack: boolean;
+  /** Any report received from the bridge for this job. */
+  heard: boolean;
+  lastDiag: BridgeDiag | null;
+}
+
+/** One line describing what the bridge last saw, for error notes. */
+function describeDiag(d: BridgeDiag | null | undefined): string {
+  if (!d) return "";
+  const parts: string[] = [];
+  if (d.url) {
+    try {
+      const u = new URL(d.url);
+      parts.push(`page ${u.hostname}${u.pathname}`);
+    } catch {
+      /* ignore */
+    }
+  }
+  if (d.pageChars !== undefined) parts.push(`${d.pageChars.toLocaleString()} characters of text`);
+  if (d.selectorMatches !== undefined) parts.push(`${d.selectorMatches} answer container(s)`);
+  if (d.method) parts.push(`reader: ${d.method}`);
+  if (d.basic) parts.push("basic Google page");
+  if (d.blocked) parts.push(`blocked: ${d.blocked}`);
+  if (d.error) parts.push(`script error: ${d.error}`);
+  return parts.length ? ` (Diagnostics: ${parts.join(" · ")}.)` : "";
 }
 
 let job: Job | null = null;
@@ -45,9 +69,12 @@ function checkWatchdog() {
   if (!job) return;
   const now = Date.now();
   const timeout = (app.settings?.google.timeoutSecs ?? 120) * 1000;
-  // Before any content, Google should at least have loaded the page.
-  if (!job.gotContent && now - job.lastEventAt > 35_000) {
-    void fail(job, "No response from the Google window. It may be stuck on a page that needs you — open it to check.", "stopped");
+  // The bridge reports at least every 3 s while it works on a job.
+  if (now - job.lastEventAt > 35_000) {
+    const msg = job.heard
+      ? "The Google window stopped responding. It may have navigated away from Google — open it to check."
+      : "The Google window never reported back: the page didn't load, or the app's script couldn't run on it. Open the Google window to check what it shows.";
+    void fail(job, msg + describeDiag(job.lastDiag), "stopped", true);
   } else if (now - job.startedAt > timeout + 30_000) {
     void fail(job, "The search took too long and was stopped.", "stopped");
   }
@@ -136,6 +163,8 @@ async function launch(c: Conversation, userMsg: Message, botMsg: Message, mode: 
     gotContent: false,
     autoShown: false,
     fellBack,
+    heard: false,
+    lastDiag: null,
   };
   setBusy(j);
   if (mode === "new") thread = null;
@@ -146,17 +175,27 @@ async function launch(c: Conversation, userMsg: Message, botMsg: Message, mode: 
   }
 }
 
-async function fail(j: Job, message: string, status: "error" | "stopped") {
+async function fail(j: Job, message: string, status: "error" | "stopped", snapshot = false) {
   if (job?.jobId !== j.jobId) return;
   const c = app.conv(j.convId);
   const m = findMsg(c, j.msgId);
   setBusy(null);
+  if (snapshot) {
+    // Keep a copy of what Google showed, so capture problems can be fixed.
+    try {
+      await api.googleDebugDump();
+      message += " A snapshot of the Google page was saved to your library's .aisearch/debug folder.";
+    } catch {
+      /* no window */
+    }
+  }
   if (c && m) {
     m.status = m.content ? "partial" : status;
     m.note = message;
     await persistConversation(c);
   }
-  await maybeHide(j);
+  // Leave the window up after a failure so the user can see what happened.
+  if (!snapshot) await maybeHide(j);
 }
 
 async function maybeHide(j: Job) {
@@ -222,6 +261,8 @@ async function handle(r: GoogleReport) {
   }
   const j = job;
   j.lastEventAt = Date.now();
+  j.heard = true;
+  if (r.diag) j.lastDiag = r.diag;
   const c = app.conv(j.convId);
   const m = findMsg(c, j.msgId);
   if (!c || !m) {
@@ -230,6 +271,12 @@ async function handle(r: GoogleReport) {
   }
 
   switch (r.kind) {
+    case "status":
+      if (m.status === "needs_user" && !r.diag?.blocked) {
+        m.status = "pending";
+        m.note = null;
+      }
+      return;
     case "ready":
     case "submitted":
       if (m.status === "needs_user") {
@@ -277,7 +324,7 @@ async function handle(r: GoogleReport) {
           return;
         }
       }
-      await fail(j, r.message ?? "Google search failed.", "error");
+      await fail(j, (r.message ?? "Google search failed.") + describeDiag(r.diag ?? j.lastDiag), "error", r.code === "timeout");
       return;
     }
   }

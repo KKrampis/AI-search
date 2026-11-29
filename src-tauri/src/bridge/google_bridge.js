@@ -82,6 +82,8 @@
   })();
 
   // ------------------------------------------------------------ utilities
+  // In lenient mode only things that never hold answer text are skipped.
+  var LENIENT_SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, SVG: 1, TEMPLATE: 1, IFRAME: 1, IMG: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, VIDEO: 1, AUDIO: 1, CANVAS: 1, PICTURE: 1 };
   var SKIP_TAGS = {
     SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, SVG: 1, BUTTON: 1, TEXTAREA: 1, INPUT: 1,
     SELECT: 1, TEMPLATE: 1, IFRAME: 1, IMG: 1, VIDEO: 1, AUDIO: 1, CANVAS: 1,
@@ -96,17 +98,24 @@
     return /(^|\.)(google|gstatic|googleusercontent|googleapis|youtube|ggpht|withgoogle)\.[a-z.]+$/i.test(host);
   }
 
-  function hidden(el) {
-    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return true;
+  /**
+   * Is this element hidden from the reader? Deliberately not using
+   * Element.checkVisibility(): it returns false for elements without a box of
+   * their own (display: contents), which Google AI Mode uses for wrappers, so
+   * whole answers were treated as hidden in WebKit.
+   * `lenient` only drops what is really not rendered (display: none).
+   */
+  function hidden(el, lenient) {
     if (el.hidden) return true;
-    var role = el.getAttribute && el.getAttribute("role");
-    if (role === "navigation" || role === "dialog" || role === "progressbar" || role === "button") return true;
-    if (typeof el.checkVisibility === "function") {
-      try { if (!el.checkVisibility()) return true; } catch (e) { /* ignore */ }
-    } else {
-      var cs = getComputedStyle(el);
-      if (cs.display === "none" || cs.visibility === "hidden") return true;
-    }
+    var cs = getComputedStyle(el);
+    if (cs.display === "none") return true;
+    if (lenient) return false;
+    if (cs.visibility === "hidden" || cs.contentVisibility === "hidden") return true;
+    if (el.getAttribute("aria-hidden") === "true") return true;
+    var role = el.getAttribute("role");
+    if (role === "navigation" || role === "dialog" || role === "progressbar") return true;
+    // Icon/citation buttons, not text that happens to be clickable.
+    if (role === "button" && (el.textContent || "").trim().length < 60) return true;
     return false;
   }
 
@@ -163,8 +172,8 @@
     return (/^\s/.test(raw) ? " " : "") + marker + t + marker + (/\s$/.test(raw) ? " " : "");
   }
 
-  function toMarkdown(root) {
-    var out = convert(root, { list: [], pre: false });
+  function toMarkdown(root, lenient) {
+    var out = convert(root, { list: [], pre: false, lenient: !!lenient });
     // Tidy whitespace outside fenced code blocks.
     return out
       .split(/(\n```[\s\S]*?\n```)/)
@@ -185,7 +194,7 @@
     if (node.nodeType !== 1) return "";
     var el = node;
     var tag = el.tagName;
-    if (SKIP_TAGS[tag] || hidden(el)) return "";
+    if ((ctx.lenient ? LENIENT_SKIP : SKIP_TAGS)[tag] || hidden(el, ctx.lenient)) return "";
 
     var kids = function (c) {
       var s = "";
@@ -230,10 +239,10 @@
         var n = 0;
         var s = "";
         for (var li = el.firstElementChild; li; li = li.nextElementSibling) {
-          if (hidden(li)) continue;
+          if (hidden(li, ctx.lenient)) continue;
           n++;
           var marker = ordered ? n + ". " : "- ";
-          var body = convert(li, { list: ctx.list.concat([marker]), pre: false, inLi: true })
+          var body = convert(li, { list: ctx.list.concat([marker]), pre: false, inLi: true, lenient: ctx.lenient })
             .replace(/^\s+|\s+$/g, "")
             .replace(/\n{2,}/g, "\n");
           if (!body) continue;
@@ -243,7 +252,7 @@
         return s ? "\n\n" + s + "\n" : "";
       }
       case "LI": {
-        if (ctx.inLi) return kids({ list: ctx.list, pre: false });
+        if (ctx.inLi) return kids({ list: ctx.list, pre: false, lenient: ctx.lenient });
         var single = kids().trim();
         return single ? "\n- " + single + "\n" : "";
       }
@@ -253,7 +262,7 @@
         return q ? "\n\n" + q.split("\n").map(function (l) { return "> " + l; }).join("\n") + "\n\n" : "";
       }
       default: {
-        var inner = kids(ctx.inLi ? { list: ctx.list, pre: false } : null);
+        var inner = kids(ctx.inLi ? { list: ctx.list, pre: false, lenient: ctx.lenient } : null);
         if (isBlock(el)) return "\n\n" + inner + "\n\n";
         return inner;
       }
@@ -310,10 +319,30 @@
   }
 
   /** Return the Markdown of the answer to *this* prompt (excluding earlier turns). */
+  function plainText(el) {
+    return (el.innerText || el.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  }
+
+  /**
+   * Markdown for one answer container. If the strict conversion comes out
+   * (nearly) empty although the container clearly holds text, retry
+   * leniently, then as plain text, and remember which method worked.
+   */
+  function rootMarkdown(root, diag) {
+    var md = toMarkdown(root);
+    var textLen = (root.textContent || "").trim().length;
+    if (md.length >= 20 || textLen < 120) return md;
+    var lenient = toMarkdown(root, true);
+    if (lenient.length >= 20) { diag.method = "lenient"; return lenient; }
+    diag.method = "plain-text";
+    return plainText(root);
+  }
+
   function extractNew(job) {
     var found = currentAnswers(job);
     var prior = job.prior || [];
-    var mds = found.roots.map(toMarkdown);
+    var diag = { method: found.fallback ? "fallback" : "selector", roots: found.fallback ? 0 : found.roots.length };
+    var mds = found.roots.map(function (r) { return rootMarkdown(r, diag); });
     var md = "";
     // Walk from the last container backwards: the newest turn is at the end.
     for (var i = mds.length - 1; i >= 0; i--) {
@@ -330,8 +359,31 @@
       md = grown !== null ? grown : cur;
       break;
     }
+    // Containers matched but stayed empty: on a fresh search, use the page.
+    if (!md && !found.fallback && !prior.length && Date.now() - (job.startedAt || 0) > 12000) {
+      var root = fallbackRoot();
+      md = rootMarkdown(root, diag);
+      diag.method = "fallback-after-empty";
+      found = { roots: [root], fallback: true };
+    }
     md = stripEcho(md, job.prompt);
-    return { markdown: md.trim(), fallback: found.fallback, roots: found.roots };
+    diag.chars = md.trim().length;
+    return { markdown: md.trim(), fallback: found.fallback, roots: found.roots, diag: diag };
+  }
+
+  /** What the page looks like right now, for status reports and error messages. */
+  function pageDiag(job, res) {
+    var d = res ? res.diag : {};
+    return {
+      url: location.href,
+      title: document.title,
+      pageChars: document.body ? (document.body.textContent || "").length : 0,
+      selectorMatches: (function () { try { return queryAll(job.selectors).length; } catch (e) { return -1; } })(),
+      method: d && d.method,
+      answerChars: d && d.chars,
+      basic: basicPage(),
+      blocked: blockedReason(),
+    };
   }
 
   // An earlier turn that was re-rendered slightly differently (e.g. its
@@ -430,7 +482,7 @@
 
   function watch(job) {
     stopWatching();
-    var state = { last: "", lastChange: Date.now(), lastSent: "", lastSentAt: 0, blockedSent: null };
+    var state = { last: "", lastChange: Date.now(), lastSent: "", lastSentAt: 0, blockedSent: null, lastStatus: 0, errors: 0 };
     var timeoutMs = Math.max(15, job.timeoutSecs || 120) * 1000;
     var stableMs = Math.max(800, job.stableMs || 3000);
 
@@ -456,10 +508,22 @@
       var res;
       try { res = extractNew(job); } catch (e) {
         console.warn(LOG, "extract failed", e);
+        state.errors++;
+        state.lastError = String(e && e.message || e);
+      }
+      var now = Date.now();
+      // Heartbeat, so the app knows the bridge is alive and what it sees.
+      if (now - state.lastStatus > 3000) {
+        state.lastStatus = now;
+        var st = pageDiag(job, res);
+        if (state.lastError) st.error = state.lastError;
+        send({ jobId: job.jobId, kind: "status", diag: st, url: location.href });
+      }
+      if (!res) {
+        if (now - job.startedAt > timeoutMs) timeoutError(job, null, state);
         return;
       }
       var md = res.markdown;
-      var now = Date.now();
       if (md !== state.last) {
         state.last = md;
         state.lastChange = now;
@@ -478,17 +542,26 @@
         finish(job, md, res, false);
       } else if (age > timeoutMs) {
         if (meaningful) finish(job, md, res, true);
-        else {
-          stopWatching();
-          clearJob();
-          send({ jobId: job.jobId, kind: "error", code: "timeout", url: location.href,
-            message: "No AI Mode answer appeared within " + Math.round(timeoutMs / 1000) +
-              "s. AI Mode may be unavailable for this query, account or region — open the Google window to check." });
-        }
+        else timeoutError(job, res, state);
       }
     };
     watcher = { job: job, timer: setInterval(tick, 400) };
     tick();
+  }
+
+  function timeoutError(job, res, state) {
+    stopWatching();
+    clearJob();
+    var d = pageDiag(job, res);
+    if (state && state.lastError) d.error = state.lastError;
+    var secs = Math.round((Date.now() - job.startedAt) / 1000);
+    var why = d.selectorMatches > 0
+      ? "Found " + d.selectorMatches + " answer container(s) on the page but couldn't read text from them."
+      : d.pageChars > 2000
+        ? "The page has text, but no AI Mode answer container was recognised."
+        : "The page looks empty — AI Mode may be unavailable for this query, account or region.";
+    send({ jobId: job.jobId, kind: "error", code: "timeout", url: location.href, diag: d,
+      message: "No answer captured after " + secs + "s. " + why });
   }
 
   function finish(job, md, res, timedOut) {
@@ -496,6 +569,7 @@
     clearJob();
     var notes = [];
     if (res.fallback) notes.push("Answer container not found; captured with a generic fallback (check Settings → Google → Advanced).");
+    else if (res.diag && (res.diag.method === "lenient" || res.diag.method === "plain-text")) notes.push("Captured with a simplified reader (" + res.diag.method + "); some formatting may be missing.");
     if (timedOut) notes.push("Stopped waiting after the timeout; the answer may be incomplete.");
     send({
       jobId: job.jobId,
@@ -611,7 +685,7 @@
     },
     toMarkdown: toMarkdown,
     // Exposed for the unit tests (src/lib/bridge.test.ts).
-    _test: { basicPage: basicPage, extractNew: extractNew, collectSources: collectSources, cleanUrl: cleanUrl, blockedReason: blockedReason, findInput: findInput },
+    _test: { basicPage: basicPage, extractNew: extractNew, timeoutError: timeoutError, collectSources: collectSources, cleanUrl: cleanUrl, blockedReason: blockedReason, findInput: findInput },
   };
 
   function onReady() {
