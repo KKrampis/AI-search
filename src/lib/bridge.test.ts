@@ -179,6 +179,25 @@ describe("google bridge", () => {
     expect(err.diag.url).toContain("google.com/search");
   }, 10_000);
 
+  it("can be driven from outside when page timers are throttled", () => {
+    const payload = Buffer.from(JSON.stringify(job({ jobId: "jp", timeoutSecs: 30, stableMs: 800 }))).toString("base64url");
+    const { w, bridge, reports } = load(PAGE, `https://www.google.com/search?udm=50&q=what+is+tauri#__ais=${payload}`);
+    // Simulate a suspended page: its own timers never fire again.
+    w.setInterval = () => 0;
+    bridge.cancel();
+    reports.length = 0;
+    // A job waiting in session storage (as after a page load) is picked up by poll().
+    w.sessionStorage.setItem("__ais_job", JSON.stringify({ ...job({ jobId: "jp2", timeoutSecs: 30, stableMs: 800 }), startedAt: Date.now() }));
+    bridge.poll();
+    expect(reports.some((r) => r.kind === "status" && r.jobId === "jp2")).toBe(true);
+    expect(reports.some((r) => r.kind === "partial" && r.jobId === "jp2")).toBe(true);
+    // Calls closer than 250 ms apart are ignored, so app + page ticks don't double up.
+    const n = reports.length;
+    bridge.poll();
+    expect(reports.length).toBe(n);
+    bridge.cancel();
+  });
+
   it("detects CAPTCHA and consent pages", () => {
     expect(load("<html><body><form id='captcha-form'></form></body></html>", "https://www.google.com/sorry/index").bridge._test.blockedReason()).toBe("captcha");
     expect(load("<html><body></body></html>", "https://consent.google.com/ml").bridge._test.blockedReason()).toBe("consent");

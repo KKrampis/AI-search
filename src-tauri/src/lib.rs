@@ -176,6 +176,11 @@ fn google_ask(app: AppHandle, state: State<AppState>, request: google::AskReques
 }
 
 #[tauri::command]
+fn google_poll(app: AppHandle) -> AppResult<()> {
+    google::poll(&app)
+}
+
+#[tauri::command]
 fn google_cancel(app: AppHandle) -> AppResult<()> {
     google::cancel(&app)
 }
@@ -328,6 +333,7 @@ pub fn run() {
             read_import_files,
             google_ask,
             google_cancel,
+            google_poll,
             google_show,
             google_home,
             google_debug_dump,

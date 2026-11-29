@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { app, go, newSearch, runSync } from "../lib/state.svelte";
+  import { app, go, newSearch, runSync, toggleSidebar } from "../lib/state.svelte";
   import { setGoogleVisible } from "../lib/google.svelte";
   import { groupByDate, relativeTime, shortcut } from "../lib/util";
 
@@ -40,6 +40,7 @@
   <div class="brand">
     <div class="logo brand-tile"><Icon name="lens" size={15} stroke={2.2} /></div>
     <span>AI<span class="thin">Search</span></span>
+    <button class="icon-btn collapse" onclick={toggleSidebar} title="Hide sidebar ({shortcut('\\')})"><Icon name="sidebar" size={17} /></button>
   </div>
 
   <div class="nav">
@@ -105,6 +106,7 @@
     display: flex; flex-direction: column; min-height: 0;
   }
   .brand { display: flex; align-items: center; gap: 9px; padding: 16px 16px 12px; font-family: var(--font-display); font-size: 16.5px; font-weight: 800; letter-spacing: -0.02em; }
+  .collapse { margin-left: auto; }
   .thin { font-weight: 400; color: var(--text-2); margin-left: 1px; }
   .logo { width: 26px; height: 26px; border-radius: 8px; box-shadow: 0 2px 6px var(--accent-glow); }
   .nav { padding: 4px 8px; display: flex; flex-direction: column; gap: 1px; }

@@ -11,8 +11,9 @@
   import SearchView from "./components/SearchView.svelte";
   import SettingsModal from "./components/SettingsModal.svelte";
   import Sidebar from "./components/Sidebar.svelte";
+  import SidebarRail from "./components/SidebarRail.svelte";
   import Toasts from "./components/Toasts.svelte";
-  import { app, go, init, newSearch, stepUiScale } from "./lib/state.svelte";
+  import { app, go, init, newSearch, stepUiScale, toggleSidebar } from "./lib/state.svelte";
   import { initGoogle } from "./lib/google.svelte";
 
   onMount(() => {
@@ -41,6 +42,9 @@
     } else if (k === "n" && !e.shiftKey) {
       e.preventDefault();
       newSearch(app.route.name === "project" ? app.route.id : null);
+    } else if (k === "\\" || e.code === "Backslash") {
+      e.preventDefault();
+      toggleSidebar();
     } else if (k === "=" || k === "+") {
       e.preventDefault();
       void stepUiScale(1);
@@ -61,7 +65,7 @@
 <svelte:window {onkeydown} />
 
 <div class="shell">
-  <Sidebar />
+  {#if app.sidebarOpen}<Sidebar />{:else}<SidebarRail />{/if}
   <main class="main">
     {#if !app.ready}
       <div class="loading"><span class="spinner"></span> Opening your library…</div>
