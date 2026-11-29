@@ -37,6 +37,7 @@ web engine the OS already has (WebKit on macOS, WebKitGTK on Linux), with a smal
 - **Sync** to a GitHub repository (one commit per sync through the API, so git doesn't need to be installed)
   and/or JSONBin.io. Sync works in both directions: conversations are merged per message, and deletions
   propagate.
+- Adjustable **text size** for answers and questions, and **interface zoom** (⌘/Ctrl + / −).
 - Themes: Light, Lagoon Dark, Tokyo Night, Slate and Muted Gray (or match the system), plus keyboard shortcuts: ⌘/Ctrl N (new search), ⌘/Ctrl K (search),
   ⌘/Ctrl , (settings), Shift ⏎ (new line).
 
@@ -173,8 +174,8 @@ cargo test --manifest-path src-tauri/Cargo.toml # library storage, merge, sync p
 
 ## Troubleshooting
 
-- **"No response from the Google window"**: open the Google window from the sidebar. It's usually waiting for
-  you to accept a consent screen, solve a CAPTCHA or sign in.
+- **A search fails, or nothing is captured**: the error under the answer now says what the app saw on Google's page (which page it was, how much text it had, whether an answer container was found). A copy of the page is saved automatically in the library's `.aisearch/debug/` folder. Open the Google window to check what Google is showing, and attach that page file when you report a capture problem.
+- **"The Google window never reported back"**: the page didn't load, or the app's script couldn't run on it. Open the Google window; it may be waiting for cookie consent, a CAPTCHA or a sign-in.
 - **Answers are cut off**: increase *Answer is final after it stops changing for (ms)* in Settings → Google.
 - **Answers stall while the window is hidden**: some systems slow down hidden web views. Turn on *Keep the
   Google window visible while searching*.

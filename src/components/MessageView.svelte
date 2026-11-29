@@ -135,7 +135,7 @@
   .user { display: flex; align-items: flex-start; gap: 12px; margin: 34px 0 14px; padding-top: 22px; border-top: 1px solid var(--border); }
   .q-icon { width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); margin-top: 2px; }
   .bubble {
-    flex: 1; min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -0.015em;
+    flex: 1; min-width: 0; font-family: var(--font-display); font-size: calc(19px * var(--text-scale, 1)); font-weight: 650; letter-spacing: -0.015em;
     line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); padding-top: 1px;
   }
   .sent-toggle { display: block; margin-top: 6px; border: none; background: none; padding: 0; font-family: var(--font); font-size: 11.5px; font-weight: 400; letter-spacing: 0; color: var(--text-3); text-decoration: underline; }

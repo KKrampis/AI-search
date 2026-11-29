@@ -263,7 +263,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .check small { color: var(--text-3); font-size: 12px; }
 
 /* ------------------------------------------------------- markdown */
-.prose { font-family: var(--font-reading); font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+.prose { font-family: var(--font-reading); font-size: calc(15px * var(--text-scale, 1)); line-height: 1.7; overflow-wrap: anywhere; }
 .prose > :first-child { margin-top: 0; }
 .prose > :last-child { margin-bottom: 0; }
 .prose p { margin: 0 0 0.9em; }
