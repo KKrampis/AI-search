@@ -104,6 +104,14 @@ pub fn reset(app: &AppHandle) -> AppResult<()> {
     Ok(())
 }
 
+/// Drive the bridge from outside: page timers in hidden windows are throttled.
+pub fn poll(app: &AppHandle) -> AppResult<()> {
+    if let Some(w) = app.get_webview_window(GOOGLE_LABEL) {
+        w.eval("window.__aisBridge && window.__aisBridge.poll && window.__aisBridge.poll();")?;
+    }
+    Ok(())
+}
+
 pub fn cancel(app: &AppHandle) -> AppResult<()> {
     if let Some(w) = app.get_webview_window(GOOGLE_LABEL) {
         w.eval("window.__aisBridge && window.__aisBridge.cancel();")?;

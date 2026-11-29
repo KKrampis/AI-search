@@ -29,6 +29,14 @@ interface ProjectEditorState {
   thenMove?: string;
 }
 
+function readSidebarPref(): boolean {
+  try {
+    return localStorage.getItem("ais.sidebar") !== "closed";
+  } catch {
+    return true;
+  }
+}
+
 class AppState {
   ready = $state(false);
   root = $state("");
@@ -49,6 +57,8 @@ class AppState {
   /** Import window: open, optionally with paths to read right away (drag & drop). */
   importer = $state<{ paths: string[] } | null>(null);
   dragging = $state(false);
+  /** Sidebar expanded (true) or collapsed to an icon rail. Remembered per device. */
+  sidebarOpen = $state(readSidebarPref());
   toasts = $state<Toast[]>([]);
 
   sync = $state({ running: false, lastAt: 0, error: "" as string, message: "" });
@@ -101,6 +111,15 @@ export function closeDialog(value: string | null) {
 }
 
 // ------------------------------------------------------------- navigation
+
+export function toggleSidebar() {
+  app.sidebarOpen = !app.sidebarOpen;
+  try {
+    localStorage.setItem("ais.sidebar", app.sidebarOpen ? "open" : "closed");
+  } catch {
+    /* storage unavailable: not remembered */
+  }
+}
 
 export function go(route: Route) {
   app.route = route;

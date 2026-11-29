@@ -35,6 +35,7 @@ export const api = {
   googleAsk: (request: { jobId: string; prompt: string; mode: "new" | "followup" }) =>
     invoke<void>("google_ask", { request }),
   googleCancel: () => invoke<void>("google_cancel"),
+  googlePoll: () => invoke<void>("google_poll"),
   googleShow: (visible: boolean) => invoke<void>("google_show", { visible }),
   googleHome: () => invoke<void>("google_home"),
   googleDebugDump: () => invoke<void>("google_debug_dump"),

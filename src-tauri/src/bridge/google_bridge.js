@@ -545,8 +545,18 @@
         else timeoutError(job, res, state);
       }
     };
-    watcher = { job: job, timer: setInterval(tick, 400) };
-    tick();
+    // Ticks come from two places: this page's own timer, and the app calling
+    // poll() from outside. WebKit throttles or suspends timers of hidden /
+    // covered windows (macOS App Nap), so the app-driven poll keeps a
+    // search going when the Google window isn't on screen.
+    var run = function () {
+      var now = Date.now();
+      if (!watcher || now - watcher.lastTick < 250) return;
+      watcher.lastTick = now;
+      tick();
+    };
+    watcher = { job: job, timer: setInterval(run, 400), run: run, lastTick: 0 };
+    run();
   }
 
   function timeoutError(job, res, state) {
@@ -680,6 +690,12 @@
     version: 1,
     followUp: followUp,
     cancel: function () { stopWatching(); clearJob(); },
+    /** Called by the app every ~0.8 s while a search runs (see poll above). */
+    poll: function () {
+      if (watcher) return watcher.run();
+      var j = loadJob();
+      if (j && document.readyState !== "loading") watch(j);
+    },
     debugDump: function () {
       send({ jobId: null, kind: "debug", url: location.href, html: document.documentElement.outerHTML });
     },

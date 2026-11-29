@@ -21,6 +21,7 @@ fn main() {
             "read_import_files",
             "google_ask",
             "google_cancel",
+            "google_poll",
             "google_show",
             "google_home",
             "google_debug_dump",

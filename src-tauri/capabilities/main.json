@@ -26,6 +26,7 @@
     "allow-read-import-files",
     "allow-google-ask",
     "allow-google-cancel",
+    "allow-google-poll",
     "allow-google-show",
     "allow-google-home",
     "allow-google-debug-dump",

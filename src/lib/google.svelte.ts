@@ -48,6 +48,7 @@ let job: Job | null = null;
 /** Conversation whose thread is currently open in the Google window. */
 let thread: string | null = null;
 let watchdog: ReturnType<typeof setInterval> | null = null;
+let poller: ReturnType<typeof setInterval> | null = null;
 
 export function isBusy(convId?: string): boolean {
   return !!app.busy && (convId === undefined || app.busy.convId === convId);
@@ -61,8 +62,13 @@ function setBusy(j: Job | null) {
   job = j;
   app.busy = j ? { convId: j.convId, msgId: j.msgId, jobId: j.jobId } : null;
   if (watchdog) clearInterval(watchdog);
-  watchdog = null;
-  if (j) watchdog = setInterval(checkWatchdog, 2000);
+  if (poller) clearInterval(poller);
+  watchdog = poller = null;
+  if (j) {
+    watchdog = setInterval(checkWatchdog, 2000);
+    // Nudge the bridge from here: WebKit throttles timers in hidden windows.
+    poller = setInterval(() => void api.googlePoll().catch(() => {}), 800);
+  }
 }
 
 function checkWatchdog() {
@@ -70,7 +76,10 @@ function checkWatchdog() {
   const now = Date.now();
   const timeout = (app.settings?.google.timeoutSecs ?? 120) * 1000;
   // The bridge reports at least every 3 s while it works on a job.
-  if (now - job.lastEventAt > 35_000) {
+  if (now - job.lastEventAt > 35_000 && job.gotContent) {
+    // The answer already arrived: keep it rather than failing the search.
+    void finishWithWhatWeHave(job);
+  } else if (now - job.lastEventAt > 35_000) {
     const msg = job.heard
       ? "The Google window stopped responding. It may have navigated away from Google — open it to check."
       : "The Google window never reported back: the page didn't load, or the app's script couldn't run on it. Open the Google window to check what it shows.";
@@ -196,6 +205,19 @@ async function fail(j: Job, message: string, status: "error" | "stopped", snapsh
   }
   // Leave the window up after a failure so the user can see what happened.
   if (!snapshot) await maybeHide(j);
+}
+
+async function finishWithWhatWeHave(j: Job) {
+  if (job?.jobId !== j.jobId) return;
+  const c = app.conv(j.convId);
+  const m = findMsg(c, j.msgId);
+  setBusy(null);
+  if (c && m) {
+    m.status = "partial";
+    m.note = "The Google window stopped sending updates, so the answer captured up to that point was saved (sources may be missing). Open the Google window to see the full page.";
+    await persistConversation(c);
+  }
+  await maybeHide(j);
 }
 
 async function maybeHide(j: Job) {
