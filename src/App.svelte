@@ -13,12 +13,14 @@
   import Sidebar from "./components/Sidebar.svelte";
   import SidebarRail from "./components/SidebarRail.svelte";
   import Toasts from "./components/Toasts.svelte";
-  import { app, go, init, newSearch, stepUiScale, toggleSidebar } from "./lib/state.svelte";
+  import QuickPanel from "./components/QuickPanel.svelte";
+  import { app, go, init, isQuick, newSearch, stepUiScale, toggleSidebar } from "./lib/state.svelte";
   import { initGoogle } from "./lib/google.svelte";
 
   onMount(() => {
     void initGoogle();
     void init();
+    if (isQuick) return;
     // Dropping files or folders anywhere on the window opens the importer.
     const un = getCurrentWebview().onDragDropEvent((e) => {
       const p = e.payload;
@@ -33,6 +35,7 @@
   });
 
   function onkeydown(e: KeyboardEvent) {
+    if (isQuick) return; // the quick panel has its own keys
     const mod = e.metaKey || e.ctrlKey;
     if (!mod || e.altKey) return;
     const k = e.key.toLowerCase();
@@ -64,6 +67,10 @@
 
 <svelte:window {onkeydown} />
 
+{#if isQuick}
+  {#if app.ready}<QuickPanel />{/if}
+  <Toasts />
+{:else}
 <div class="shell">
   {#if app.sidebarOpen}<Sidebar />{:else}<SidebarRail />{/if}
   <main class="main">
@@ -93,6 +100,7 @@
 <ProjectEditor />
 <Dialog />
 <Toasts />
+{/if}
 
 <style>
   .shell { display: flex; height: 100vh; overflow: hidden; }

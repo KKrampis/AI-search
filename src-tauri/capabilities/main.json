@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The app's own UI (bundled, local content only).",
-  "windows": ["main"],
+  "description": "The app's own UI windows — main and quick search panel (bundled, local content only).",
+  "windows": ["main", "quick"],
   "permissions": [
     "core:default",
     "core:webview:allow-set-webview-zoom",
@@ -27,6 +27,11 @@
     "allow-google-ask",
     "allow-google-cancel",
     "allow-google-poll",
+    "allow-google-thread",
+    "allow-quick-status",
+    "allow-quick-hide",
+    "allow-quick-resize",
+    "allow-show-main",
     "allow-google-show",
     "allow-google-home",
     "allow-google-debug-dump",

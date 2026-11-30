@@ -1,3 +1,5 @@
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { api, errorText } from "./api";
 import { SearchIndex } from "./search";
 import type { Conversation, LibraryPayload, Project, Route, Settings, SyncOutcome } from "./types";
@@ -28,6 +30,16 @@ interface ProjectEditorState {
   /** After creating, move this conversation into the new project. */
   thenMove?: string;
 }
+
+/** "main" or "quick" (the floating quick search panel). */
+export const WINDOW_LABEL: string = (() => {
+  try {
+    return getCurrentWebviewWindow().label;
+  } catch {
+    return "main";
+  }
+})();
+export const isQuick = WINDOW_LABEL === "quick";
 
 function readSidebarPref(): boolean {
   try {
@@ -162,10 +174,44 @@ export async function init() {
     if (app.loadErrors.length) {
       toast(`${app.loadErrors.length} file(s) in the library couldn't be read (see Settings → General).`, "warn");
     }
-    if (app.settings.autoSync && app.syncEnabled()) void runSync({ quiet: true });
+    void listenAcrossWindows();
+    if (!isQuick && app.settings.autoSync && app.syncEnabled()) void runSync({ quiet: true });
   } catch (e) {
     app.ready = true;
     toast("Failed to start: " + errorText(e), "error", undefined, 0);
+  }
+}
+
+/** Keep this window in step with changes made in the other one (main ↔ quick panel). */
+async function listenAcrossWindows() {
+  await listen<{ origin: string; conversation: Conversation }>("library-conversation", (e) => {
+    if (e.payload.origin === WINDOW_LABEL) return;
+    const c = e.payload.conversation;
+    // Never clobber a conversation this window is busy updating.
+    if (app.busy?.convId === c.id) return;
+    const i = app.conversations.findIndex((x) => x.id === c.id);
+    if (i >= 0) app.conversations[i] = c;
+    else app.conversations = [c, ...app.conversations];
+    app.index.upsert(c, app.projects);
+    app.indexVersion++;
+  });
+  await listen<{ origin: string; id: string }>("library-deleted", (e) => {
+    if (e.payload.origin === WINDOW_LABEL) return;
+    app.conversations = app.conversations.filter((c) => c.id !== e.payload.id);
+    app.index.remove(e.payload.id);
+    app.indexVersion++;
+    if (app.route.name === "chat" && app.route.id === e.payload.id) go({ name: "home" });
+  });
+  await listen<Settings>("settings-changed", (e) => {
+    app.settings = e.payload;
+    applyTheme();
+  });
+  if (!isQuick) {
+    // "Open in AI Search" from the quick panel.
+    await listen<{ convId: string }>("navigate", async (e) => {
+      if (!app.conv(e.payload.convId)) applyPayload(await api.loadLibrary());
+      if (app.conv(e.payload.convId)) go({ name: "chat", id: e.payload.convId });
+    });
   }
 }
 
