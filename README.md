@@ -4,6 +4,10 @@ A lightweight desktop app for **Google AI Mode** on macOS and Linux. Ask questio
 follow-ups, and every conversation is saved to a local, Claude-style library: projects, starred items and
 full-text search. The library can optionally sync to **GitHub** and **JSONBin.io**.
 
+> **New to AI Search?** Start with the **[User guide](docs/USER-GUIDE.md)**: a short, illustrated walkthrough
+> of the app, covering searches and follow-ups, the library and projects, the ⌥Space quick panel, importing,
+> sync and themes.
+
 ![Home](docs/screenshots/home.png)
 
 | Conversation | Library search (dark theme) |
