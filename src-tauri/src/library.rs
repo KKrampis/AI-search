@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 //! The local library: a plain folder of JSON files (plus optional Markdown
 //! mirrors), laid out like this:
 //!

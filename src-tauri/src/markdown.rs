@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 //! Human-readable Markdown mirrors of conversations (for browsing the
 //! library folder or the GitHub repo) and the export format.
 

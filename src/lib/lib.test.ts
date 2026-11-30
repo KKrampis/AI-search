@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 
 import { describe, expect, it } from "vitest";
 import { SearchIndex, snippet } from "./search";

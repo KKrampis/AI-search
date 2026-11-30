@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 
 // Orchestrates searches in the Google AI Mode window: one job at a time,
 // streaming partial answers into the conversation, follow-ups in the same

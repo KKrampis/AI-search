@@ -1,5 +1,4 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "./Icon.svelte";
@@ -439,7 +438,7 @@
         <div class="license">
           <b>License</b>
           <p>
-            Copyright © 2026 K. Krampis. AI Search is free software: you can redistribute it and/or modify it under the terms of the
+            AI Search is free software: you can redistribute it and/or modify it under the terms of the
             GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
             option) any later version.
           </p>

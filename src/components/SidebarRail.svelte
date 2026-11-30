@@ -1,5 +1,4 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   // Collapsed sidebar: a slim strip of icon buttons.
   import Icon from "./Icon.svelte";

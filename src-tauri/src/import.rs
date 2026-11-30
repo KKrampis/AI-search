@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 //! Reading files picked (or dropped) for import. Parsing happens in the UI
 //! (src/lib/importer.ts); this only collects text files, walking folders.
 
