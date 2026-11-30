@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 // Runs the real Google bridge script (src-tauri/src/bridge/google_bridge.js)
 // inside jsdom against a page shaped like Google AI Mode.
 

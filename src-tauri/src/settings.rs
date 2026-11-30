@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! App settings, stored as JSON in the OS config dir
 //! (~/.config/ai-search on Linux, ~/Library/Application Support/... on macOS).
 //! The file holds API tokens, so it is written with 0600 permissions.

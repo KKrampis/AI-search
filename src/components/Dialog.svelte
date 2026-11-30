@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   import { app, closeDialog } from "../lib/state.svelte";
 

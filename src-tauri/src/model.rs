@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! Data model shared by the library, the sync engines and the UI.
 //! Field names are camelCase on disk and over IPC.
 

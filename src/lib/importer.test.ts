@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { jsonToMarkdown, parseImport, parseMarkdownParts, parseSourceLine, type ImportFileIn } from "./importer";

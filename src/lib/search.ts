@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 import MiniSearch, { type SearchResult } from "minisearch";
 import type { Conversation, Project } from "./types";
 import { escapeHtml, stripMarkdown } from "./util";

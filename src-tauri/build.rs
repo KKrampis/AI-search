@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 fn main() {
     // Declaring the app commands makes Tauri generate `allow-<command>` permissions
     // for each of them. That lets us grant the remote Google window access to exactly
