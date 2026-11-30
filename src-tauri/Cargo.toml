@@ -3,6 +3,9 @@ name = "ai-search"
 version = "0.1.0"
 description = "Google AI Mode desktop client with a local library and GitHub / JSONBin sync"
 edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["K. Krampis"]
+repository = "https://github.com/KKrampis/AI-search"
 rust-version = "1.77"
 
 [lib]

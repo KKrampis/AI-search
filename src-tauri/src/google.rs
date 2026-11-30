@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! The Google AI Mode window.
 //!
 //! A real, persistent webview pointed at google.com — so it carries your own

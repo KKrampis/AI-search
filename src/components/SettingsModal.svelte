@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "./Icon.svelte";
@@ -430,10 +432,29 @@
         </p>
         <ul class="about">
           <li>Your data stays in plain JSON and Markdown files you own: <span class="mono">{app.root}</span></li>
-          <li>AI Search is not affiliated with Google. It drives Google's normal web page in your own session, so Google's terms of service apply. Use it for personal research.</li>
+          <li>AI Search is not affiliated with, endorsed by or sponsored by Google. It drives Google's normal web page in your own session, so Google's Terms of Service apply.</li>
+          <li>Answers come from Google AI Mode and can be inaccurate or out of date. Check the sources before relying on them.</li>
           <li>Keyboard: <span class="kbd">⌘/Ctrl N</span> new search · <span class="kbd">⌘/Ctrl K</span> search library · <span class="kbd">⌘/Ctrl ,</span> settings · <span class="kbd">Shift ⏎</span> new line</li>
         </ul>
-        <button class="btn" onclick={() => link("https://github.com/KKrampis/AI-search")}><Icon name="external" size={14} /> Project on GitHub</button>
+        <div class="license">
+          <b>License</b>
+          <p>
+            Copyright © 2026 K. Krampis. AI Search is free software: you can redistribute it and/or modify it under the terms of the
+            GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+            option) any later version.
+          </p>
+          <b>Disclaimer</b>
+          <p>
+            Provided for educational and hobbyist purposes only, “as is”, without warranty of any kind, express or implied, including
+            but not limited to merchantability, fitness for a particular purpose and non-infringement. In no event shall the authors
+            be liable for any claim, damages or other liability, including lost data or account restrictions, arising from the use
+            of this software. Use it at your own risk.
+          </p>
+        </div>
+        <div class="row">
+          <button class="btn" onclick={() => link("https://github.com/KKrampis/AI-search")}><Icon name="external" size={14} /> Project on GitHub</button>
+          <button class="btn" onclick={() => link("https://www.gnu.org/licenses/gpl-3.0.html")}><Icon name="external" size={14} /> GNU GPL v3</button>
+        </div>
       {/if}
     </section>
 
@@ -496,6 +517,10 @@
   .sw-line.short { top: 25px; width: 32%; }
   .sw-dot { position: absolute; right: 9px; bottom: 9px; width: 16px; height: 16px; border-radius: 50%; }
   .theme-name { font-size: 12.5px; font-weight: 550; padding: 0 2px 2px; }
+  .license { font-size: 12.5px; color: var(--text-2); line-height: 1.55; padding: 12px 14px; margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elev); }
+  .license b { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .license p { margin: 4px 0 10px; }
+  .license p:last-child { margin-bottom: 0; }
   .about { padding-left: 18px; color: var(--text-2); line-height: 1.6; margin: 0 0 18px; }
   .about li { margin-bottom: 6px; }
   .foot { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }

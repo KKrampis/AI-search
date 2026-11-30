@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! Conflict resolution shared by every sync backend.
 //!
 //! * Projects: last writer (highest `updatedAt`) wins.

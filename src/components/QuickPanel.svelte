@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   // The floating quick search panel (its own window, label "quick").
   // Type, press Enter, and the AI Mode answer streams in right here; the

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! Sync backends. Both follow the same shape:
 //!   1. pull remote records (skipping anything byte-identical to local),
 //!   2. merge them into the local library (`Library::apply_merged`),

@@ -110,3 +110,10 @@ The pieces individually are ordinary — a web view, a folder of JSON, a search 
 *Tools mentioned: [AI Search](https://github.com/KKrampis/AI-search), [Google AI Mode](https://www.google.com/search?udm=50), [Tauri](https://v2.tauri.app), [Svelte](https://svelte.dev), [JSONBin.io](https://jsonbin.io), [Obsidian](https://obsidian.md).*
 
 A search worth asking is usually worth keeping — and keeping it should cost nothing.
+
+---
+
+**License and disclaimer.** AI Search is free software under the [GNU GPL v3](../LICENSE). It is provided "as is",
+without warranty of any kind, for educational and hobbyist purposes only. It is not affiliated with or endorsed by
+Google, and Google AI Mode answers can be wrong, so check the sources. You are responsible for using it in line with
+Google's Terms of Service. The full disclaimer is in the [README](../README.md#license-and-disclaimer).

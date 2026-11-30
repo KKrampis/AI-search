@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import { app, dismissToast } from "../lib/state.svelte";

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Lightweight desktop app for Google AI Mode searches, with a local Claude-style library and GitHub / JSONBin sync.",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

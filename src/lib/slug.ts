@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 /** File-name friendly slug (mirrors library::slug in Rust). */
 export function slug(s: string, max = 60): string {
   let out = "";

@@ -8,6 +8,9 @@ full-text search. The library can optionally sync to **GitHub** and **JSONBin.io
 > of the app, covering searches and follow-ups, the library and projects, the ⌥Space quick panel, importing,
 > sync and themes.
 
+Free software under the [GNU GPL v3](LICENSE), provided as-is for educational and hobbyist use. See
+[License and disclaimer](#license-and-disclaimer).
+
 ![Home](docs/screenshots/home.png)
 
 | Conversation | Library search (dark theme) |
@@ -227,3 +230,28 @@ src-tauri/
   src/bridge/google_bridge.js   script injected into the Google window
   capabilities/           what each window may call
 ```
+
+## License and disclaimer
+
+Copyright (C) 2026 K. Krampis
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. The full text is in [LICENSE](LICENSE). This applies to the whole project: the desktop app, its quick
+search panel, and the Google bridge script.
+
+AI Search is an independent hobby project, provided **for educational and hobbyist purposes only**.
+
+- **No warranty.** The software is provided "as is", without warranty of any kind, express or implied, including
+  but not limited to the warranties of merchantability, fitness for a particular purpose and non-infringement. In
+  no event shall the authors be liable for any claim, damages or other liability arising from, out of or in
+  connection with the software or its use. This includes lost or corrupted data and restrictions placed on your
+  accounts. See sections 15 and 16 of the [GNU GPL](LICENSE).
+- **Not affiliated with Google.** AI Search is not affiliated with, endorsed by or sponsored by Google. It
+  automates Google's regular web page in your own browser session. You are responsible for using it in line with
+  Google's Terms of Service and the laws that apply to you.
+- **Answers may be wrong.** Answers come from Google AI Mode and can be inaccurate, incomplete or out of date.
+  Check the sources before relying on them, and don't use the app for medical, legal, financial or other
+  professional advice.
+- **Your data and credentials.** Sync tokens and keys are stored unencrypted in a settings file readable only by
+  your user account. Keep backups of your library, and use sync targets and tokens you control.

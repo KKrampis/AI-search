@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
 //! GitHub sync via the Git Data API — one commit per sync, no local git needed.
 //!
 //! The repo mirrors the library folder under `<path>/` (default `library/`),

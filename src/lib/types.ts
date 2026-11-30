@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 K. Krampis
+
 // Mirrors src-tauri/src/model.rs and settings.rs (camelCase over IPC).
 
 export interface Project {

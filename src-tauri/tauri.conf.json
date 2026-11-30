@@ -30,6 +30,9 @@
     "active": true,
     "targets": ["deb", "rpm", "appimage", "app", "dmg"],
     "category": "Productivity",
+    "copyright": "Copyright (C) 2026 K. Krampis. Licensed under the GNU GPL v3 or later.",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../LICENSE",
     "shortDescription": "Google AI Mode, with a searchable local library",
     "longDescription": "A lightweight desktop client for Google AI Mode searches and follow-ups. Conversations are saved locally as JSON and Markdown, organised into projects, fully searchable, and optionally synced to GitHub and JSONBin.",
     "icon": [
