@@ -32,10 +32,16 @@ export const api = {
   readImportFiles: (paths: string[]) =>
     invoke<{ files: ImportFileIn[]; skipped: string[] }>("read_import_files", { paths }),
 
-  googleAsk: (request: { jobId: string; prompt: string; mode: "new" | "followup" }) =>
+  googleAsk: (request: { jobId: string; prompt: string; mode: "new" | "followup"; convId: string }) =>
     invoke<void>("google_ask", { request }),
   googleCancel: () => invoke<void>("google_cancel"),
   googlePoll: () => invoke<void>("google_poll"),
+  /** Conversation whose AI Mode thread is open in the Google window (shared across windows). */
+  googleThread: () => invoke<string | null>("google_thread"),
+  quickStatus: () => invoke<{ shortcut: string; pretty: string; error: string | null }>("quick_status"),
+  quickHide: () => invoke<void>("quick_hide"),
+  quickResize: (height: number) => invoke<void>("quick_resize", { height }),
+  showMain: (convId?: string) => invoke<void>("show_main", { convId: convId ?? null }),
   googleShow: (visible: boolean) => invoke<void>("google_show", { visible }),
   googleHome: () => invoke<void>("google_home"),
   googleDebugDump: () => invoke<void>("google_debug_dump"),

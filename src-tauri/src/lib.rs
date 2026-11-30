@@ -5,6 +5,7 @@ mod library;
 mod markdown;
 mod merge;
 mod model;
+mod quick;
 mod settings;
 mod sync;
 
@@ -17,6 +18,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use sync::SyncReport;
 use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri_plugin_autostart::ManagerExt as _;
 use tauri_plugin_opener::OpenerExt;
 
 pub struct AppState {
@@ -59,11 +61,26 @@ fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> 
     } else if old.write_markdown != settings.write_markdown {
         lib.set_write_markdown(settings.write_markdown)?;
     }
+    // A shortcut that can't be registered is rejected before anything is saved.
+    if old.quick_shortcut.trim() != settings.quick_shortcut.trim() {
+        quick::register_shortcut(&app, &settings.quick_shortcut)?;
+    }
     settings.save(&state.settings_path)?;
     // The user agent is fixed when the Google window is created: recreate it.
     if old.google.user_agent.trim() != settings.google.user_agent.trim() {
         google::reset(&app)?;
     }
+    if old.keep_in_menu_bar != settings.keep_in_menu_bar {
+        quick::set_tray_visible(&app, settings.keep_in_menu_bar);
+    }
+    if old.launch_at_login != settings.launch_at_login {
+        let al = app.autolaunch();
+        let r = if settings.launch_at_login { al.enable() } else { al.disable() };
+        if let Err(e) = r {
+            eprintln!("launch at login: {e}");
+        }
+    }
+    google::emit_ui(&app, "settings-changed", settings.clone());
     *state.settings.lock().unwrap() = settings;
     Ok(payload(&lib))
 }
@@ -100,13 +117,18 @@ fn delete_project(state: State<AppState>, id: String, delete_conversations: bool
 }
 
 #[tauri::command]
-fn save_conversation(state: State<AppState>, conversation: Conversation) -> AppResult<Conversation> {
-    state.library.lock().unwrap().save_conversation(conversation)
+fn save_conversation(app: AppHandle, webview: tauri::Webview, state: State<AppState>, conversation: Conversation) -> AppResult<Conversation> {
+    let saved = state.library.lock().unwrap().save_conversation(conversation)?;
+    // Keep the other window (main / quick panel) in step.
+    google::emit_ui(&app, "library-conversation", serde_json::json!({ "origin": webview.label(), "conversation": &saved }));
+    Ok(saved)
 }
 
 #[tauri::command]
-fn delete_conversation(state: State<AppState>, id: String) -> AppResult<()> {
-    state.library.lock().unwrap().delete_conversation(&id, true)
+fn delete_conversation(app: AppHandle, webview: tauri::Webview, state: State<AppState>, id: String) -> AppResult<()> {
+    state.library.lock().unwrap().delete_conversation(&id, true)?;
+    google::emit_ui(&app, "library-deleted", serde_json::json!({ "origin": webview.label(), "id": id }));
+    Ok(())
 }
 
 #[tauri::command]
@@ -173,6 +195,47 @@ fn google_settings(state: &State<AppState>) -> settings::GoogleSettings {
 #[tauri::command]
 fn google_ask(app: AppHandle, state: State<AppState>, request: google::AskRequest) -> AppResult<()> {
     google::ask(&app, &google_settings(&state), request)
+}
+
+/// Conversation whose AI Mode thread is open in the Google window (shared by all windows).
+#[tauri::command]
+fn google_thread(app: AppHandle) -> Option<String> {
+    app.state::<google::GoogleState>().thread()
+}
+
+// ---------------------------------------------------------- quick panel
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct QuickStatus {
+    shortcut: String,
+    pretty: String,
+    error: Option<String>,
+}
+
+#[tauri::command]
+fn quick_status(app: AppHandle) -> QuickStatus {
+    let q = app.state::<quick::QuickState>();
+    let shortcut = q.shortcut.lock().unwrap().clone();
+    let error = q.error.lock().unwrap().clone();
+    QuickStatus { pretty: quick::pretty_shortcut(&shortcut), shortcut, error }
+}
+
+#[tauri::command]
+fn quick_hide(app: AppHandle) {
+    quick::hide(&app);
+}
+
+#[tauri::command]
+fn quick_resize(app: AppHandle, height: f64) -> AppResult<()> {
+    quick::resize(&app, height)
+}
+
+/// Show the main window, optionally opening a conversation in it.
+#[tauri::command]
+fn show_main(app: AppHandle, conv_id: Option<String>) {
+    quick::hide(&app);
+    quick::show_main(&app, conv_id);
 }
 
 #[tauri::command]
@@ -280,9 +343,13 @@ async fn sync_all(state: State<'_, AppState>) -> AppResult<Vec<SyncOutcome>> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .manage(google::GoogleState::default())
+        .manage(quick::QuickState::default())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
             let settings_path = config_dir.join("settings.json");
@@ -294,12 +361,25 @@ pub fn run() {
                     Library::open(library::default_library_path(), settings.write_markdown)?
                 }
             };
+            let (shortcut, in_menu_bar) = (settings.quick_shortcut.clone(), settings.keep_in_menu_bar);
             app.manage(AppState {
                 settings_path,
                 settings: Mutex::new(settings),
                 library: Mutex::new(library),
                 sync_lock: tokio::sync::Mutex::new(()),
             });
+
+            let handle = app.handle().clone();
+            // Created up front (hidden) so the shortcut opens it instantly.
+            if let Err(e) = quick::create_window(&handle) {
+                eprintln!("quick panel: {e}");
+            }
+            if let Err(e) = quick::create_tray(&handle, &shortcut, in_menu_bar) {
+                eprintln!("menu bar icon: {e}");
+            }
+            if let Err(e) = quick::register_shortcut(&handle, &shortcut) {
+                eprintln!("quick search shortcut: {e}");
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -310,8 +390,28 @@ pub fn run() {
                         api.prevent_close();
                         let _ = window.hide();
                     }
-                    google::MAIN_LABEL => window.app_handle().exit(0),
+                    // With the menu bar icon on, closing the window keeps the app
+                    // (and the quick search shortcut) running in the background.
+                    google::MAIN_LABEL => {
+                        let app = window.app_handle();
+                        if app.state::<AppState>().settings.lock().unwrap().keep_in_menu_bar {
+                            api.prevent_close();
+                            let _ = window.hide();
+                        } else {
+                            app.exit(0);
+                        }
+                    }
+                    google::QUICK_LABEL => {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
                     _ => {}
+                }
+            }
+            // Like Spotlight: the panel goes away when you click elsewhere.
+            if let WindowEvent::Focused(false) = event {
+                if window.label() == google::QUICK_LABEL {
+                    quick::on_blur(window.app_handle());
                 }
             }
         })
@@ -334,6 +434,11 @@ pub fn run() {
             google_ask,
             google_cancel,
             google_poll,
+            google_thread,
+            quick_status,
+            quick_hide,
+            quick_resize,
+            show_main,
             google_show,
             google_home,
             google_debug_dump,
@@ -342,6 +447,15 @@ pub fn run() {
             sync_jsonbin,
             sync_all,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running AI Search");
+        .build(tauri::generate_context!())
+        .expect("error while building AI Search");
+
+    app.run(|app, event| {
+        // macOS: clicking the Dock icon brings the hidden main window back.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { has_visible_windows: false, .. } = event {
+            quick::show_main(app, None);
+        }
+        let _ = (app, &event);
+    });
 }

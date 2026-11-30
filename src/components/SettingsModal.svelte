@@ -5,6 +5,7 @@
   import { app, applyTextScale, applyTheme, applyUiScale, reloadLibrary, saveSettings, toast } from "../lib/state.svelte";
   import { setGoogleVisible } from "../lib/google.svelte";
   import type { Settings, SyncReport } from "../lib/types";
+  import { isMac } from "../lib/util";
 
   const THEMES: { id: Settings["theme"]; label: string; bg: string; side: string; text: string; accent: string }[] = [
     { id: "system", label: "Match system", bg: "linear-gradient(135deg, #f6f8fb 50%, #0e141b 50%)", side: "transparent", text: "#64748b", accent: "linear-gradient(135deg, #14b8a6, #6366f1)" },
@@ -23,6 +24,59 @@
   ] as const;
 
   let draft = $state<Settings>(structuredClone($state.snapshot(app.settings!)) as Settings);
+
+  // ---- quick search shortcut
+  let quick = $state<{ shortcut: string; pretty: string; error: string | null } | null>(null);
+  let recording = $state(false);
+  $effect(() => {
+    void api.quickStatus().then((q) => (quick = q));
+  });
+
+  const MOD_KEYS = ["Meta", "Control", "Alt", "Shift"];
+  /** KeyboardEvent -> accelerator string understood by the global shortcut plugin. */
+  function toAccelerator(e: KeyboardEvent): string | null {
+    if (MOD_KEYS.includes(e.key)) return null;
+    const mods: string[] = [];
+    if (e.metaKey) mods.push(isMac ? "Command" : "Super");
+    if (e.ctrlKey) mods.push("Control");
+    if (e.altKey) mods.push("Alt");
+    if (e.shiftKey) mods.push("Shift");
+    let key = e.code;
+    if (/^Key[A-Z]$/.test(key)) key = key.slice(3);
+    else if (/^Digit\d$/.test(key)) key = key.slice(5);
+    else if (!/^(Space|Enter|Tab|Backquote|Minus|Equal|Comma|Period|Slash|Backslash|Semicolon|Quote|BracketLeft|BracketRight|F\d{1,2}|Arrow(Up|Down|Left|Right))$/.test(key)) return null;
+    if (!mods.length || (mods.length === 1 && mods[0] === "Shift")) return null; // needs a real modifier
+    return [...mods, key].join("+");
+  }
+
+  function prettyAccel(a: string): string {
+    if (!a) return "Off";
+    if (!isMac) return a;
+    return a
+      .split("+")
+      .map((p) => ({ Command: "⌘", Super: "⌘", Control: "⌃", Alt: "⌥", Option: "⌥", Shift: "⇧" })[p] ?? p)
+      .join("");
+  }
+
+  function onRecordKey(e: KeyboardEvent) {
+    if (!recording) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === "Escape") {
+      recording = false;
+      return;
+    }
+    if (e.key === "Backspace" || e.key === "Delete") {
+      draft.quickShortcut = "";
+      recording = false;
+      return;
+    }
+    const acc = toAccelerator(e);
+    if (acc) {
+      draft.quickShortcut = acc;
+      recording = false;
+    }
+  }
   let defaultPath = $state("");
   let showToken = $state(false);
   let showKey = $state(false);
@@ -58,6 +112,7 @@
     try {
       await saveSettings(collect());
       draft = structuredClone($state.snapshot(app.settings!)) as Settings;
+      quick = await api.quickStatus();
       if (close) app.showSettings = false;
       return true;
     } catch (e) {
@@ -162,6 +217,34 @@
 
       {#if app.settingsTab === "general"}
         <h2>General</h2>
+        <div class="field">
+          <span>Quick search shortcut</span>
+          <div class="row">
+            <button
+              class="shortcut"
+              class:rec={recording}
+              onclick={() => (recording = !recording)}
+              onkeydown={onRecordKey}
+              onblur={() => (recording = false)}
+              title="Click, then press the key combination"
+            >{recording ? "Press keys… (Esc to cancel, ⌫ to turn off)" : prettyAccel(draft.quickShortcut)}</button>
+            <button class="btn sm ghost" onclick={() => (draft.quickShortcut = "Alt+Space")}>Default</button>
+          </div>
+          <small>
+            Press it anywhere to open a small search panel over whatever you're doing. Answers appear in the panel and are saved
+            to your library (tagged “quick”). Default {isMac ? "⌥Space" : "Alt+Space"}. If another app (e.g. ChatGPT) already uses it,
+            pick something else.
+          </small>
+          {#if quick?.error}<div class="result bad">{quick.error}</div>{/if}
+        </div>
+        <label class="check">
+          <input type="checkbox" bind:checked={draft.keepInMenuBar} />
+          <span><b>Keep running in the {isMac ? "menu bar" : "system tray"}</b><small>Closing the window keeps AI Search (and the shortcut) available from the {isMac ? "menu bar" : "tray"} icon.</small></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={draft.launchAtLogin} />
+          <span><b>Open at login</b><small>Start AI Search in the background when you log in, so the shortcut always works.</small></span>
+        </label>
         <div class="field">
           <span>Library folder</span>
           <div class="row">
@@ -392,6 +475,12 @@
   .adv summary { cursor: pointer; font-weight: 600; color: var(--text-2); margin-bottom: 12px; }
   .warnbox { padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(168, 107, 0, 0.1); font-size: 13px; }
   .warnbox ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+  .shortcut {
+    min-width: 220px; height: 34px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--bg-input); font-family: var(--font-mono); font-size: 14px; text-align: left; color: var(--text);
+  }
+  .shortcut:hover { border-color: var(--border-strong); }
+  .shortcut.rec { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--accent); font-family: var(--font); font-size: 12.5px; }
   .pct { font-weight: 600; color: var(--accent); margin-left: 6px; }
   .range { accent-color: var(--accent); }
   .a-small { font-size: 12px; color: var(--text-3); }

@@ -105,6 +105,12 @@ pub struct Settings {
     pub ui_scale: f32,
     /// Sync automatically (on start and shortly after changes).
     pub auto_sync: bool,
+    /// Global shortcut for the quick search panel ("" = off).
+    pub quick_shortcut: String,
+    /// Keep running with a menu bar / tray icon when the main window is closed.
+    pub keep_in_menu_bar: bool,
+    /// Start AI Search (in the background) when you log in.
+    pub launch_at_login: bool,
     pub google: GoogleSettings,
     pub github: GithubSettings,
     pub jsonbin: JsonbinSettings,
@@ -119,6 +125,9 @@ impl Default for Settings {
             text_scale: 1.0,
             ui_scale: 1.0,
             auto_sync: false,
+            quick_shortcut: "Alt+Space".into(),
+            keep_in_menu_bar: true,
+            launch_at_login: false,
             google: GoogleSettings::default(),
             github: GithubSettings::default(),
             jsonbin: JsonbinSettings::default(),

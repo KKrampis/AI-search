@@ -89,6 +89,10 @@ export interface Settings {
   /** Whole-interface zoom (1 = 100 %). */
   uiScale: number;
   autoSync: boolean;
+  /** Global shortcut for the quick search panel, e.g. "Alt+Space" ("" = off). */
+  quickShortcut: string;
+  keepInMenuBar: boolean;
+  launchAtLogin: boolean;
   google: GoogleSettings;
   github: GithubSettings;
   jsonbin: JsonbinSettings;

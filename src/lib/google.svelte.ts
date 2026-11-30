@@ -3,7 +3,7 @@
 // Google thread when possible, and recovery when it isn't.
 
 import { api, errorText, onGoogleReport } from "./api";
-import { addConversation, app, go, persistConversation, toast } from "./state.svelte";
+import { addConversation, app, go, isQuick, persistConversation, toast } from "./state.svelte";
 import type { BridgeDiag, Conversation, GoogleReport, Message } from "./types";
 import { makeTitle, truncate, uid } from "./util";
 
@@ -45,10 +45,7 @@ function describeDiag(d: BridgeDiag | null | undefined): string {
 }
 
 let job: Job | null = null;
-/** Conversation whose thread is currently open in the Google window. */
-let thread: string | null = null;
 let watchdog: ReturnType<typeof setInterval> | null = null;
-let poller: ReturnType<typeof setInterval> | null = null;
 
 export function isBusy(convId?: string): boolean {
   return !!app.busy && (convId === undefined || app.busy.convId === convId);
@@ -62,13 +59,9 @@ function setBusy(j: Job | null) {
   job = j;
   app.busy = j ? { convId: j.convId, msgId: j.msgId, jobId: j.jobId } : null;
   if (watchdog) clearInterval(watchdog);
-  if (poller) clearInterval(poller);
-  watchdog = poller = null;
-  if (j) {
-    watchdog = setInterval(checkWatchdog, 2000);
-    // Nudge the bridge from here: WebKit throttles timers in hidden windows.
-    poller = setInterval(() => void api.googlePoll().catch(() => {}), 800);
-  }
+  watchdog = null;
+  // The bridge is polled from Rust while a job runs (works with every window hidden).
+  if (j) watchdog = setInterval(checkWatchdog, 2000);
 }
 
 function checkWatchdog() {
@@ -103,7 +96,7 @@ function composePrompt(c: Conversation, prompt: string, mode: "new" | "followup"
 }
 
 /** Start a brand-new conversation from the home screen. */
-export async function startConversation(prompt: string, projectId: string | null) {
+export async function startConversation(prompt: string, projectId: string | null, opts: { tags?: string[]; navigate?: boolean } = {}): Promise<Conversation> {
   const now = Date.now();
   const c = addConversation({
     id: uid(),
@@ -112,12 +105,13 @@ export async function startConversation(prompt: string, projectId: string | null
     createdAt: now,
     updatedAt: now,
     starred: false,
-    tags: [],
+    tags: opts.tags ?? [],
     googleUrl: null,
     messages: [],
   });
-  go({ name: "chat", id: c.id });
+  if (opts.navigate !== false) go({ name: "chat", id: c.id });
   await ask(c, prompt);
+  return c;
 }
 
 /** Ask (or follow up) in an existing conversation. */
@@ -149,6 +143,8 @@ export async function ask(c: Conversation, prompt: string, opts: { retryMsgId?: 
   // and only when this is the latest turn (retrying an old turn starts fresh).
   const isLatest = c.messages[c.messages.length - 1]?.id === botMsg.id;
   const hasEarlier = c.messages.some((m) => m.role === "assistant" && m.id !== botMsg!.id && m.status !== "error");
+  // Which conversation's thread is on screen is tracked in Rust, shared by all windows.
+  const thread = await api.googleThread().catch(() => null);
   const mode: "new" | "followup" = thread === c.id && hasEarlier && isLatest ? "followup" : "new";
   await launch(c, userMsg, botMsg, mode, false);
 }
@@ -176,19 +172,21 @@ async function launch(c: Conversation, userMsg: Message, botMsg: Message, mode: 
     lastDiag: null,
   };
   setBusy(j);
-  if (mode === "new") thread = null;
   try {
-    await api.googleAsk({ jobId: j.jobId, prompt: sent, mode });
+    await api.googleAsk({ jobId: j.jobId, prompt: sent, mode, convId: c.id });
   } catch (e) {
-    await fail(j, "Couldn't reach the Google window: " + errorText(e), "error");
+    const msg = errorText(e);
+    await fail(j, /another search/i.test(msg) ? msg : "Couldn't reach the Google window: " + msg, "error", false, false);
   }
 }
 
-async function fail(j: Job, message: string, status: "error" | "stopped", snapshot = false) {
+async function fail(j: Job, message: string, status: "error" | "stopped", snapshot = false, release = true) {
   if (job?.jobId !== j.jobId) return;
   const c = app.conv(j.convId);
   const m = findMsg(c, j.msgId);
   setBusy(null);
+  // Free the shared (Rust-side) search slot — unless it was never ours.
+  if (release) await api.googleCancel().catch(() => {});
   if (snapshot) {
     // Keep a copy of what Google showed, so capture problems can be fixed.
     try {
@@ -212,6 +210,7 @@ async function finishWithWhatWeHave(j: Job) {
   const c = app.conv(j.convId);
   const m = findMsg(c, j.msgId);
   setBusy(null);
+  await api.googleCancel().catch(() => {});
   if (c && m) {
     m.status = "partial";
     m.note = "The Google window stopped sending updates, so the answer captured up to that point was saved (sources may be missing). Open the Google window to see the full page.";
@@ -267,6 +266,8 @@ export async function setGoogleVisible(visible: boolean) {
 }
 
 async function handle(r: GoogleReport) {
+  // Page snapshots are saved once, by the main window.
+  if (r.kind === "debug" && isQuick) return;
   if (r.kind === "debug") {
     try {
       const path = await api.saveDebugFile(`google-page-${new Date().toISOString().replace(/[:.]/g, "-")}.html`, r.html ?? "");
@@ -276,11 +277,8 @@ async function handle(r: GoogleReport) {
     }
     return;
   }
-  if (!job || r.jobId !== job.jobId) {
-    // The user navigated the Google window by hand: its thread no longer matches.
-    if (r.kind === "ready" && !r.jobId && !job) thread = null;
-    return;
-  }
+  // Reports for jobs started in the other window are theirs to handle.
+  if (!job || r.jobId !== job.jobId) return;
   const j = job;
   j.lastEventAt = Date.now();
   j.heard = true;
@@ -328,7 +326,6 @@ async function handle(r: GoogleReport) {
       m.status = r.partial ? "partial" : "complete";
       m.note = [m.note && m.note.startsWith("Started a new Google thread") ? m.note : null, r.note].filter(Boolean).join(" ") || null;
       if (r.url) c.googleUrl = r.url;
-      thread = c.id;
       setBusy(null);
       await persistConversation(c);
       await maybeHide(j);
@@ -338,7 +335,6 @@ async function handle(r: GoogleReport) {
       // The follow-up box wasn't usable: retry once as a fresh thread with context.
       if (j.mode === "followup" && !j.fellBack && (r.code === "no_input" || r.code === "no_bridge")) {
         setBusy(null);
-        thread = null;
         const i = c.messages.findIndex((x) => x.id === m.id);
         const userMsg = c.messages[i - 1];
         if (userMsg) {

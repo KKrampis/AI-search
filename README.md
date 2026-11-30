@@ -37,10 +37,31 @@ web engine the OS already has (WebKit on macOS, WebKitGTK on Linux), with a smal
 - **Sync** to a GitHub repository (one commit per sync through the API, so git doesn't need to be installed)
   and/or JSONBin.io. Sync works in both directions: conversations are merged per message, and deletions
   propagate.
+- **Quick search panel** on a global shortcut (⌥Space), with a menu bar icon.
 - Collapsible sidebar (⌘/Ctrl \\) that shrinks to a slim icon strip.
 - Adjustable **text size** for answers and questions, and **interface zoom** (⌘/Ctrl + / −).
 - Themes: Light, Lagoon Dark, Tokyo Night, Slate and Muted Gray (or match the system), plus keyboard shortcuts: ⌘/Ctrl N (new search), ⌘/Ctrl K (search),
   ⌘/Ctrl , (settings), Shift ⏎ (new line).
+
+## Quick search (global shortcut)
+
+Press **⌥Space** (Alt+Space on Linux) anywhere to open a small floating search bar over whatever you're doing,
+like the ChatGPT and Claude launchers.
+
+- Type a question and press **↵**. The AI Mode answer streams into the panel, with sources. Press ↵ again to ask
+  a follow-up in the same thread.
+- **⌘↵** searches and opens the result in the main window. **⌘O** opens the current result there, **⌘N** starts
+  a fresh quick search, and **Esc** (or clicking elsewhere) closes the panel. A search keeps running if you close
+  the panel.
+- Quick searches are saved to your library like any other, tagged `quick`.
+- Change the shortcut, or turn it off, in **Settings → General → Quick search shortcut**: click the box and
+  press the keys you want. If another app already uses ⌥Space, the app tells you and keeps your previous shortcut.
+- With **Keep running in the menu bar** on (the default), closing the main window leaves AI Search in the menu
+  bar (the system tray on Linux), so the shortcut keeps working. **Open at login** starts it in the background
+  when you log in.
+
+There's one Google window, so one search runs at a time, whichever window started it. The app checks on a running
+search from its Rust core, so a search keeps going with every window hidden.
 
 ## How the Google part works
 
