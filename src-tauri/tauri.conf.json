@@ -30,7 +30,6 @@
     "active": true,
     "targets": ["deb", "rpm", "appimage", "app", "dmg"],
     "category": "Productivity",
-    "copyright": "Copyright (C) 2026 K. Krampis. Licensed under the GNU GPL v3 or later.",
     "license": "GPL-3.0-or-later",
     "licenseFile": "../LICENSE",
     "shortDescription": "Google AI Mode, with a searchable local library",

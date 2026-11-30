@@ -1,5 +1,4 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Copyright (C) 2026 K. Krampis -->
 <script lang="ts">
   import Composer from "./Composer.svelte";
   import ProjectPicker from "./ProjectPicker.svelte";

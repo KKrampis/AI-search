@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 //! JSONBin.io sync.
 //!
 //! JSONBin's free plan caps each record at 100 KB, so the library is split:

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2026 K. Krampis
 //! Quick search: a floating, Spotlight-style panel toggled by a global
 //! keyboard shortcut (default ⌥Space), plus the menu bar / tray icon that
 //! keeps the app reachable while its main window is closed.
